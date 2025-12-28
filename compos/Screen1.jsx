@@ -1,6 +1,8 @@
-import { StyleSheet,View, Text ,TextInput, TouchableOpacity} from 'react-native'
-import React from 'react'
+import { StyleSheet,View, Text ,TextInput, TouchableOpacity, TouchableWithoutFeedback, Keyboard,BackHandler} from 'react-native'
+import React, { useEffect } from 'react'
 import { useState } from 'react'
+import api from './api.js'
+
 
 
 const screen1 = () => {
@@ -8,33 +10,82 @@ const screen1 = () => {
 const user_stu="Student";
 const user_staff="Staff";
 let [user_type,setUser_type] = useState(user_stu);
+const highmargin='30%';
+const lowmargin='5%';
+let [togglemargin,setTogglemargin] = useState(highmargin);
+let [togglestyle,setToggleStyle] = useState(style.textcntr1);
+let textcntr2={fontSize:24,fontWeight:'bold',alignSelf:'flex-start'};
+let url_login="http://10.246.214.231:3000/api/login";//--->url for login api<---
+
+
+
+let [userinputval,setUserinputval] = useState("");
+let [passinputval,setPassinputval] = useState("");
+
+let details_login={
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json"
+  },
+  body: JSON.stringify({
+    id: userinputval,
+    pass: passinputval,
+    type: user_type
+  })
+};
+
+useEffect(()=>{
+
+  const keyboardDidShowListener = Keyboard.addListener('keyboardDidShow', () => {
+    setTogglemargin(lowmargin);
+    setToggleStyle(textcntr2);
+  });
+  const keyboardDidHideListener = Keyboard.addListener(
+    'keyboardDidHide',
+    () => {
+      setTogglemargin(highmargin);
+      setToggleStyle(style.textcntr1);
+    }
+  );
+
+  return () => {
+    keyboardDidShowListener.remove();
+    keyboardDidHideListener.remove();
+    
+  }
+
+},[]);
+
 
   return (
+    <TouchableWithoutFeedback onPress={() => {Keyboard.dismiss()}}>
 
     <View style={[style.main]}>
      <Text style={style.logo}>BEACON MARK</Text>
 
-     <View style={style.form}>
+     <View style={[style.form,{marginTop:togglemargin}]}>
 
 
-      <Text style={[style.textcntr,style.textcolorwhite]}>{user_type} login</Text>
+      <Text style={[style.textcolorwhite,togglestyle]}>{user_type} login</Text>
 
      {/* form container  */}
      <View style={style.formcntr}>
         
       <TextInput
         style={style.formcntrinput}
-        placeholder={user_type+" ID"} />
+        placeholder={user_type+" ID"} 
+        onChangeText={(text)=>{setUserinputval(text)}}/>
 
       <TextInput
         style={style.formcntrinput}
-        placeholder="Password"/>
+        placeholder="Password"
+        onChangeText={(text)=>{setPassinputval(text)}}/>
 
       {/* border less buttons container */}
       <View style={[style.smallbtncntr]}>
 
-       <TouchableOpacity style={style.btn} onPress={()=>{user_type===user_stu?setUser_type(user_staff):setUser_type(user_stu)}}>
-        <Text style={style.borderlessbtntext}>{user_type===user_stu?user_staff:user_stu}</Text>
+       <TouchableOpacity style={style.btn} onPress={()=>{user_type===user_staff?setUser_type(user_stu):setUser_type(user_staff)}}>
+        <Text style={style.borderlessbtntext}>{user_type===user_stu?user_staff:user_stu}?</Text>
        </TouchableOpacity>
 
        <TouchableOpacity style={style.btn}>
@@ -44,11 +95,13 @@ let [user_type,setUser_type] = useState(user_stu);
       </View>
 
       {/* login button  */}
-      <TouchableOpacity style={[style.submitbtn,{backgroundColor:'#ffffffff',justifyContent:'center',alignItems:'center',marginTop:40}]}>
+      <TouchableOpacity 
+      onPress={()=>{api(url_login,details_login)}}
+       style={[style.submitbtn,{backgroundColor:'#ffffffff',justifyContent:'center',alignItems:'center',marginTop:'10%'}]}>
         <Text style={[style.textcolorblack,style.sub,{fontWeight:'bold',fontSize:18}]}>Login</Text>
       </TouchableOpacity>
 
-      {/* borderless "staff" button */}
+      {/* borderless "Forgot Password?" button */}
       <TouchableOpacity style={style.borderlessbtntext}>
         <Text style={style.borderlessbtntext}>Forgot Password?</Text>
       </TouchableOpacity>
@@ -57,6 +110,7 @@ let [user_type,setUser_type] = useState(user_stu);
       </View>  
      </View>
     </View>
+    </TouchableWithoutFeedback>
   )
 }               
 
@@ -73,15 +127,17 @@ main:{
   paddingRight:20
 },
 
-form:{marginTop:'30%',width:'100%',justifyContent:'center',alignItems:'center'},
+form:{width:'100%',justifyContent:'center',alignItems:'center'},
 
-textcntr:{
-  fontSize:20,
-  fontWeight:'bold'
+textcntr1:{
+  fontSize:30,
+  fontWeight:'bold',
+  marginBottom:'5%',
 },
 
 formcntrinput:{
-  height:50,
+  fontSize:16,
+  height:'14%',
   borderColor:'gray',
   borderWidth:1,
   width:'100%',
@@ -93,7 +149,8 @@ formcntrinput:{
 
 formcntr:{
   width:'80%',
-  marginTop:30  
+  marginTop:'0%',
+  marginBottom:'5%'
 },
 borderlessbtntext:{
   color:'#bb9891ff',
@@ -113,12 +170,13 @@ textcolorblack:{
 
 
 smallbtncntr:{
+  marginTop:'5%',
   flexDirection:'row',
   justifyContent:'space-between'
 },
 
 submitbtn:{
-  height:50,
+  height:'14%',
   borderRadius:50,
   width:'100%',
   backgroundColor:'#ffffffff',
